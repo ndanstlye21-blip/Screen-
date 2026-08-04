@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Smart Screen Controller - Pengontrol Layar HP</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts Inter & Orbitron -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Orbitron:wght@400;600;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
+                        },
+                        oled: '#000000',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        digital: ['Orbitron', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        /* Custom scrollbar and animations */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); }
+        ::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.5); border-radius: 9999px; }
+        
+        .glow-effect {
+            box-shadow: 0 0 25px -5px rgba(99, 102, 241, 0.4);
+        }
+        .glow-red {
+            box-shadow: 0 0 25px -5px rgba(239, 68, 68, 0.4);
+        }
+        .pulse-subtle {
+            animation: pulseSubtle 2s infinite ease-in-out;
+        }
+        @keyframes pulseSubtle {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.85; transform: scale(0.98); }
+        }
+        /* Touch prevent select */
+        .no-select {
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col justify-between overflow-x-hidden no-select">
+
+    <!-- Header App Bar -->
+    <header class="bg-slate-900/80 backdrop-blur-md border-b border-slate-800 sticky top-0 z-30 px-4 py-3">
+        <div class="max-w-md mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30">
+                    <i class="fa-solid fa-power-off text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base tracking-tight leading-none text-white">Screen Controller</h1>
+                    <p class="text-[10px] text-indigo-400 font-medium">Smart Pocket & Power Manager</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-2">
+                <button id="btnInstallPWA" onclick="installPWAApp()" class="hidden text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-1 font-semibold animate-pulse">
+                    <i class="fa-solid fa-download"></i> Install HP
+                </button>
+                <span id="wakeLockBadge" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700 flex items-center gap-1.5 transition-all duration-300">
+                    <span class="w-2 h-2 rounded-full bg-slate-500" id="wakeLockDot"></span>
+                    <span id="wakeLockText">Standby</span>
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-md mx-auto w-full px-4 py-4 flex-1 flex flex-col gap-4">
+        
+        <!-- PWA Install Banner Card for Mobile Devices -->
+        <div id="pwaInstallCard" class="bg-gradient-to-r from-emerald-950/70 to-slate-900 border border-emerald-500/40 rounded-2xl p-4 shadow-xl flex items-center justify-between transition-all">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xl shrink-0 border border-emerald-500/30">
+                    <i class="fa-solid fa-mobile-screen-button"></i>
+                </div>
+                <div>
+                    <h3 class="text-xs font-bold text-emerald-300">Jadikan Aplikasi HP Beneran (PWA)</h3>
+                    <p class="text-[11px] text-slate-300">Pasang ke Layar Utama HP tanpa PlayStore!</p>
+                </div>
+            </div>
+            <button onclick="installPWAApp()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-md transition-all shrink-0 flex items-center gap-1">
+                <i class="fa-solid fa-download"></i> Pasang
+            </button>
+        </div>
+
+        <!-- Quick Screen Lock Button Hero Card -->
+        <div class="bg-gradient-to-b from-slate-900 to-slate-900/90 border border-slate-800/80 rounded-2xl p-5 shadow-xl relative overflow-hidden">
+            <div class="absolute -top-12 -right-12 w-32 h-32 bg-indigo-500/10 rounded-full blur-2xl"></div>
+            
+            <div class="text-center my-2">
+                <p class="text-xs text-slate-400 mb-1 uppercase tracking-wider font-semibold">Mode Layar Utama</p>
+                <div class="flex justify-center items-center my-4">
+                    <button id="btnLockScreen" onclick="enterStealthMode()" class="relative group w-32 h-32 rounded-full bg-slate-800/80 border-4 border-indigo-500/40 hover:border-indigo-500 flex flex-col items-center justify-center shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95 glow-effect">
+                        <div class="w-20 h-20 rounded-full bg-indigo-600 group-hover:bg-indigo-500 flex items-center justify-center text-white transition-all shadow-inner">
+                            <i class="fa-solid fa-power-off text-3xl"></i>
+                        </div>
+                        <span class="text-xs font-bold mt-2 text-indigo-300 tracking-wide uppercase">OFF (OLED)</span>
+                    </button>
+                </div>
+                <p class="text-xs text-slate-400 max-w-xs mx-auto">
+                    Sentuh tombol di atas untuk **padamkan layar (OLED Stealth)** atau simulasikan kunci layar instan.
+                </p>
+            </div>
+        </div>
+
+        <!-- Tab Navigation Buttons -->
+        <div class="grid grid-cols-5 bg-slate-900 p-1 rounded-xl border border-slate-800 text-[11px] text-center font-medium">
+            <button onclick="switchTab('controls')" id="tabBtn-controls" class="py-2 rounded-lg bg-indigo-600 text-white font-semibold transition-all">
+                <i class="fa-solid fa-sliders mb-1 block text-sm"></i> Kontrol
+            </button>
+            <button onclick="switchTab('wake')" id="tabBtn-wake" class="py-2 rounded-lg text-slate-400 hover:text-slate-200 transition-all">
+                <i class="fa-solid fa-bolt mb-1 block text-sm text-amber-400"></i> Buka Layar
+            </button>
+            <button onclick="switchTab('aod')" id="tabBtn-aod" class="py-2 rounded-lg text-slate-400 hover:text-slate-200 transition-all">
+                <i class="fa-regular fa-clock mb-1 block text-sm"></i> AOD
+            </button>
+            <button onclick="switchTab('sensors')" id="tabBtn-sensors" class="py-2 rounded-lg text-slate-400 hover:text-slate-200 transition-all">
+                <i class="fa-solid fa-mobile-screen-button mb-1 block text-sm"></i> Sensor
+            </button>
+            <button onclick="switchTab('guide')" id="tabBtn-guide" class="py-2 rounded-lg text-slate-400 hover:text-slate-200 transition-all">
+                <i class="fa-solid fa-book-open mb-1 block text-sm"></i> Panduan
+            </button>
+        </div>
+
+        <!-- Tab 1: Controls Panel -->
+        <div id="tab-controls" class="space-y-3">
+            
+            <!-- Keep Screen On Toggle -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-lightbulb"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-semibold text-slate-200">Cegah Layar Mati (Wake Lock)</h2>
+                        <p class="text-[11px] text-slate-400">Pertahankan layar tetap menyala terus-menerus</p>
+                    </div>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="toggleWakeLock" onchange="toggleWakeLock(this.checked)" class="sr-only peer">
+                    <div class="w-11 h-6 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+                </label>
+            </div>
+
+            <!-- Screen Dimmer Control Slider -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center text-lg">
+                            <i class="fa-solid fa-circle-half-stroke"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-sm font-semibold text-slate-200">Screen Dimmer (Extra Redup)</h2>
+                            <p class="text-[11px] text-slate-400">Kurangi kecerahan layar untuk malam hari</p>
+                        </div>
+                    </div>
+                    <span id="dimmerVal" class="text-xs font-mono font-bold text-indigo-400 bg-indigo-500/10 px-2 py-1 rounded">0%</span>
+                </div>
+                <input type="range" id="dimmerSlider" min="0" max="85" value="0" oninput="updateDimmer(this.value)" class="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500">
+            </div>
+
+            <!-- Auto Sleep Timer -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-hourglass-half"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-semibold text-slate-200">Timer Padamkan Layar</h2>
+                        <p class="text-[11px] text-slate-400">Padamkan layar secara otomatis setelah durasi tertentu</p>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-4 gap-2 pt-1">
+                    <button onclick="setSleepTimer(15)" class="py-2 bg-slate-800 hover:bg-indigo-600/30 hover:border-indigo-500 border border-slate-700 rounded-lg text-xs font-medium text-slate-300 transition-all">15 Detik</button>
+                    <button onclick="setSleepTimer(30)" class="py-2 bg-slate-800 hover:bg-indigo-600/30 hover:border-indigo-500 border border-slate-700 rounded-lg text-xs font-medium text-slate-300 transition-all">30 Detik</button>
+                    <button onclick="setSleepTimer(60)" class="py-2 bg-slate-800 hover:bg-indigo-600/30 hover:border-indigo-500 border border-slate-700 rounded-lg text-xs font-medium text-slate-300 transition-all">1 Menit</button>
+                    <button onclick="setSleepTimer(300)" class="py-2 bg-slate-800 hover:bg-indigo-600/30 hover:border-indigo-500 border border-slate-700 rounded-lg text-xs font-medium text-slate-300 transition-all">5 Menit</button>
+                </div>
+
+                <div id="timerCountdown" class="hidden text-center py-2 bg-indigo-950/40 border border-indigo-500/30 rounded-lg">
+                    <span class="text-xs text-indigo-300">Layar akan dipadamkan dalam: <b id="timerSeconds" class="text-indigo-400 font-mono text-sm">--</b>s</span>
+                    <button onclick="clearSleepTimer()" class="ml-2 text-[10px] text-rose-400 underline hover:text-rose-300">Batalkan</button>
+                </div>
+            </div>
+
+            <!-- Pocket Mode Toggle -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-rose-500/10 text-rose-400 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-person-walking-luggage"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-semibold text-slate-200">Mode Saku (Pocket Sensor)</h2>
+                        <p class="text-[11px] text-slate-400">Padamkan layar saat HP terbalik atau masuk saku</p>
+                    </div>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="togglePocketMode" onchange="togglePocketSensor(this.checked)" class="sr-only peer">
+                    <div class="w-11 h-6 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-rose-500"></div>
+                </label>
+            </div>
+
+        </div>
+
+        <!-- Tab 2: Wake Methods (Fitur Membuka Layar Mati) -->
+        <div id="tab-wake" class="space-y-3 hidden">
+            
+            <div class="bg-gradient-to-r from-amber-950/40 to-slate-900 border border-amber-500/30 rounded-xl p-4">
+                <h3 class="text-sm font-semibold text-amber-300 mb-1 flex items-center gap-2">
+                    <i class="fa-solid fa-bolt"></i> Metode Membuka Layar Mati
+                </h3>
+                <p class="text-xs text-slate-400">
+                    Aktifkan opsi di bawah ini agar layar yang mati/gelap dapat langsung dinyalakan tanpa menekan tombol Power fisik.
+                </p>
+            </div>
+
+            <!-- Double Tap to Wake -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-hand-pointer"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-semibold text-slate-200">Ketuk 2x Layar (Double Tap)</h2>
+                        <p class="text-[11px] text-slate-400">Sentuh layar 2 kali cepat untuk bangunkan HP</p>
+                    </div>
+                </div>
+                <span class="text-xs font-semibold px-2.5 py-1 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-full">Aktif</span>
+            </div>
+
+            <!-- Shake to Wake -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-cyan-500/10 text-cyan-400 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-mobile-retro"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-semibold text-slate-200">Goyangkan HP (Shake to Wake)</h2>
+                        <p class="text-[11px] text-slate-400">Goyangkan HP untuk menyalakan layar dari mode gelap</p>
+                    </div>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="toggleShakeWake" onchange="toggleShakeWakeSensor(this.checked)" class="sr-only peer">
+                    <div class="w-11 h-6 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-cyan-500"></div>
+                </label>
+            </div>
+
+            <!-- Raise to Wake -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-arrow-up-from-ground-water"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-semibold text-slate-200">Angkat HP (Raise to Wake)</h2>
+                        <p class="text-[11px] text-slate-400">Layar otomatis menyala saat HP diangkat/ditegakkan</p>
+                    </div>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="toggleRaiseWake" onchange="toggleRaiseWakeSensor(this.checked)" class="sr-only peer">
+                    <div class="w-11 h-6 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+                </label>
+            </div>
+
+            <!-- Wave Proximity Sensor -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-violet-500/10 text-violet-400 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-hand"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-semibold text-slate-200">Lambaikan Tangan (Wave Wake)</h2>
+                        <p class="text-[11px] text-slate-400">Lewatkan telapak tangan di atas bagian atas layar HP</p>
+                    </div>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="toggleWaveWake" onchange="toggleWaveWakeSensor(this.checked)" class="sr-only peer">
+                    <div class="w-11 h-6 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-violet-500"></div>
+                </label>
+            </div>
+
+            <!-- Uji Coba Simulator -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2">
+                <h4 class="text-xs font-semibold text-slate-300">Simulasi Langsung Membuka Layar</h4>
+                <button onclick="enterStealthMode()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-semibold text-xs transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-moon"></i> Padamkan Layar Sekarang (Tes Bangunkan Layar)
+                </button>
+            </div>
+
+        </div>
+
+        <!-- Tab 3: Always-On Display (AOD) Customizer -->
+        <div id="tab-aod" class="space-y-4 hidden">
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+                <h3 class="text-sm font-semibold text-slate-200 mb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-wand-magic-sparkles text-indigo-400"></i> Mode Always-On Display (AOD)
+                </h3>
+                <p class="text-xs text-slate-400 mb-4">
+                    Saat mode layar mati aktif, Anda dapat menampilkan jam minimalis gaya OLED hemat daya.
+                </p>
+
+                <div class="space-y-3">
+                    <div>
+                        <label class="text-xs text-slate-300 block mb-1">Gaya Tampilan AOD</label>
+                        <select id="aodStyleSelect" onchange="saveAodSettings()" class="w-full bg-slate-800 border border-slate-700 text-slate-200 rounded-lg p-2.5 text-xs focus:ring-1 focus:ring-indigo-500">
+                            <option value="minimal">Minimalis Digital Jam Besar</option>
+                            <option value="neon">Neon Cyberpunk Jam</option>
+                            <option value="analog">Jam Analog Sederhana</option>
+                            <option value="black">Gelap Total (Black Screen Saver)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="text-xs text-slate-300 block mb-1">Pesan / Catatan Kustom AOD</label>
+                        <input type="text" id="aodCustomText" placeholder="Contoh: Jangan diganggu / Milik Budi" onchange="saveAodSettings()" value="OLED Power Saver Active" class="w-full bg-slate-800 border border-slate-700 text-slate-200 rounded-lg p-2.5 text-xs">
+                    </div>
+
+                    <div class="flex items-center justify-between pt-2">
+                        <span class="text-xs text-slate-300">Tampilkan Indikator Baterai</span>
+                        <input type="checkbox" id="aodShowBattery" checked onchange="saveAodSettings()" class="rounded bg-slate-800 border-slate-700 text-indigo-600 focus:ring-indigo-500">
+                    </div>
+
+                    <button onclick="enterStealthMode(true)" class="w-full mt-3 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs rounded-lg shadow-md transition-all flex items-center justify-center gap-2">
+                        <i class="fa-regular fa-eye"></i> Pratinjau Tampilan AOD Layar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 4: Sensors Status & Diagnostics -->
+        <div id="tab-sensors" class="space-y-4 hidden">
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+                <h3 class="text-sm font-semibold text-slate-200 mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-microchip text-indigo-400"></i> Status Sensor Perangkat
+                </h3>
+                
+                <div class="space-y-3 text-xs">
+                    <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 flex justify-between items-center">
+                        <div>
+                            <p class="font-medium text-slate-300">Wake Lock API Browser</p>
+                            <p class="text-[10px] text-slate-500" id="wakeLockSupportText">Memeriksa dukungan browser...</p>
+                        </div>
+                        <span id="wakeLockSupportBadge" class="px-2 py-0.5 rounded text-[10px] bg-slate-800 text-slate-400">Check...</span>
+                    </div>
+
+                    <div class="bg-slate-950 p-3 rounded-lg border border-slate-800">
+                        <div class="flex justify-between items-center mb-1">
+                            <p class="font-medium text-slate-300">Gyroscope / Orientation Axis</p>
+                            <span id="orientationStatus" class="text-[10px] text-emerald-400">Aktif</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 font-mono text-[11px] text-center mt-2">
+                            <div class="bg-slate-900 p-1.5 rounded border border-slate-800">Alpha: <span id="axisAlpha" class="text-indigo-400">0</span>°</div>
+                            <div class="bg-slate-900 p-1.5 rounded border border-slate-800">Beta: <span id="axisBeta" class="text-indigo-400">0</span>°</div>
+                            <div class="bg-slate-900 p-1.5 rounded border border-slate-800">Gamma: <span id="axisGamma" class="text-indigo-400">0</span>°</div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 flex justify-between items-center">
+                        <div>
+                            <p class="font-medium text-slate-300">Status Orientasi HP</p>
+                            <p class="text-[10px] text-slate-400" id="pocketStateDesc">HP Tegak Normal</p>
+                        </div>
+                        <span id="pocketStateBadge" class="px-2 py-1 rounded font-semibold text-[10px] bg-slate-800 text-slate-300">NORMAL</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 5: Native Setup Guide -->
+        <div id="tab-guide" class="space-y-4 hidden">
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+                <h3 class="text-sm font-semibold text-slate-200 mb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-circle-info text-indigo-400"></i> Cara Memasang di HP Asli
+                </h3>
+                
+                <div class="bg-indigo-950/40 border border-indigo-500/30 p-3 rounded-lg text-xs text-indigo-200 mb-4 space-y-1">
+                    <p class="font-bold">📱 Langkah Install ke Layar Utama (PWA):</p>
+                    <p>1. <b>Android (Chrome)</b>: Ketuk titik 3 kanan atas &gt; Pilih <i>"Tambahkan ke Layar Utama"</i> atau <i>"Install Aplikasi"</i>.</p>
+                    <p>2. <b>iPhone (Safari)</b>: Ketuk ikon Bagikan (Share) &gt; Pilih <i>"Add to Home Screen"</i>.</p>
+                </div>
+
+                <h3 class="text-sm font-semibold text-slate-200 mb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-graduation-cap text-indigo-400"></i> Panduan Kunci Layar Native HP
+                </h3>
+                <p class="text-xs text-slate-400 mb-3">
+                    Setiap merk HP memiliki fitur sistem bawaan untuk matikan/nyalakan layar tanpa menekan tombol power fisik.
+                </p>
+
+                <!-- Accordion Android / iOS -->
+                <div class="space-y-2 text-xs">
+                    <!-- Samsung -->
+                    <details class="bg-slate-950 border border-slate-800 rounded-lg group">
+                        <summary class="p-3 font-semibold text-slate-200 cursor-pointer flex justify-between items-center list-none">
+                            <span><i class="fa-brands fa-android text-emerald-400 mr-1.5"></i> Samsung (Ketuk 2x Layar)</span>
+                            <i class="fa-solid fa-chevron-down text-slate-500 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="px-3 pb-3 text-slate-400 space-y-1.5 border-t border-slate-900 pt-2">
+                            <p>1. Buka <b>Pengaturan</b> &gt; <b>Fitur Lanjutan</b>.</p>
+                            <p>2. Pilih <b>Gerakan dan Gestur</b>.</p>
+                            <p>3. Aktifkan <b>Ketuk dua kali untuk menghidupkan layar</b> & <b>Ketuk dua kali untuk mematikan layar</b>.</p>
+                        </div>
+                    </details>
+
+                    <!-- Xiaomi / Redmi / Poco -->
+                    <details class="bg-slate-950 border border-slate-800 rounded-lg group">
+                        <summary class="p-3 font-semibold text-slate-200 cursor-pointer flex justify-between items-center list-none">
+                            <span><i class="fa-brands fa-android text-amber-400 mr-1.5"></i> Xiaomi / Redmi / Poco (MIUI/HyperOS)</span>
+                            <i class="fa-solid fa-chevron-down text-slate-500 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="px-3 pb-3 text-slate-400 space-y-1.5 border-t border-slate-900 pt-2">
+                            <p>1. Buka <b>Pengaturan</b> &gt; <b>Layar Kunci</b>.</p>
+                            <p>2. Aktifkan <b>Ketuk dua kali untuk membangunkan atau mematikan layar</b>.</p>
+                            <p>3. Bisa juga pasang Widget "Kunci" di Layar Utama HP.</p>
+                        </div>
+                    </details>
+
+                    <!-- OPPO & Realme -->
+                    <details class="bg-slate-950 border border-slate-800 rounded-lg group">
+                        <summary class="p-3 font-semibold text-slate-200 cursor-pointer flex justify-between items-center list-none">
+                            <span><i class="fa-brands fa-android text-teal-400 mr-1.5"></i> OPPO & Realme (ColorOS / Realme UI)</span>
+                            <i class="fa-solid fa-chevron-down text-slate-500 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="px-3 pb-3 text-slate-400 space-y-1.5 border-t border-slate-900 pt-2">
+                            <p>1. Buka <b>Pengaturan</b> &gt; <b>Layar Awal & Layar Kunci</b>.</p>
+                            <p>2. Aktifkan <b>Ketuk dua kali untuk mengunci</b>.</p>
+                            <p>3. Pilih <b>Gestur Layar Mati</b> &gt; Aktifkan Ketuk 2x Bangunkan Layar.</p>
+                        </div>
+                    </details>
+
+                    <!-- iPhone iOS -->
+                    <details class="bg-slate-950 border border-slate-800 rounded-lg group">
+                        <summary class="p-3 font-semibold text-slate-200 cursor-pointer flex justify-between items-center list-none">
+                            <span><i class="fa-brands fa-apple text-slate-200 mr-1.5"></i> iPhone (iOS Back Tap / AssistiveTouch)</span>
+                            <i class="fa-solid fa-chevron-down text-slate-500 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="px-3 pb-3 text-slate-400 space-y-1.5 border-t border-slate-900 pt-2">
+                            <p>1. Buka <b>Pengaturan</b> &gt; <b>Aksesibilitas</b> &gt; <b>Sentuh</b>.</p>
+                            <p>2. Pilih <b>Ketuk Bagian Belakang (Back Tap)</b> &gt; Pilih Ketuk 2x &gt; Setel ke <b>Kunci Layar</b>.</p>
+                            <p>3. Atau aktifkan <b>AssistiveTouch</b> untuk tombol kunci melayang di layar.</p>
+                        </div>
+                    </details>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Screen Dimmer Overlay Element -->
+    <div id="screenDimmerOverlay" class="fixed inset-0 bg-black pointer-events-none z-40 transition-opacity duration-300" style="opacity: 0;"></div>
+
+    <!-- Fullscreen Stealth Mode / OLED Always-On Screen Overlay -->
+    <div id="stealthScreenOverlay" class="fixed inset-0 bg-black z-50 flex flex-col items-center justify-between p-6 hidden no-select transition-all">
+        
+        <!-- Top Status Bar in AOD -->
+        <div class="w-full flex justify-between items-center text-slate-600 text-xs font-mono">
+            <span id="aodBatteryText"><i class="fa-solid fa-battery-half mr-1"></i> --%</span>
+            <span class="text-[10px] tracking-widest uppercase">STEALTH OLED</span>
+        </div>
+
+        <!-- Center Clock / AOD Display Area -->
+        <div id="aodContentArea" class="text-center my-auto">
+            <div id="aodTimeDisplay" class="font-digital text-5xl font-bold tracking-widest text-slate-300 drop-shadow-md">
+                00:00:00
+            </div>
+            <div id="aodDateDisplay" class="text-xs text-slate-500 mt-2 font-medium">
+                Senin, 1 Januari 2026
+            </div>
+            <p id="aodCustomTextDisplay" class="text-[11px] text-indigo-400/80 mt-4 italic font-light">
+                OLED Power Saver Active
+            </p>
+        </div>
+
+        <!-- Bottom Wake Instruction -->
+        <div class="text-center space-y-2 mb-4">
+            <p class="text-[11px] text-slate-600 font-medium animate-pulse">
+                <i class="fa-solid fa-hand-pointer mr-1"></i> Ketuk 2x di mana saja untuk menyalakan layar
+            </p>
+            <button onclick="exitStealthMode()" class="px-4 py-1.5 bg-slate-900 border border-slate-800 text-slate-400 text-xs rounded-full hover:text-white transition-all">
+                Keluar (Wake Up)
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Message Container -->
+    <div id="toast" class="fixed bottom-16 left-1/2 -translate-x-1/2 bg-slate-800 border border-slate-700 text-slate-100 px-4 py-2 rounded-xl text-xs font-medium shadow-2xl transition-all duration-300 opacity-0 pointer-events-none z-30 flex items-center gap-2">
+        <i id="toastIcon" class="fa-solid fa-circle-info text-indigo-400"></i>
+        <span id="toastText">Pesan sistem</span>
+    </div>
+
+    <!-- App Footer -->
+    <footer class="bg-slate-950 border-t border-slate-900 py-3 text-center text-[11px] text-slate-600">
+        Smart Screen Controller &copy; 2026 - Hemat Daya & Kebersihan Layar HP
+    </footer>
+
+    <script>
+        let wakeLock = null;
+        let isWakeLockActive = false;
+        let isPocketModeActive = false;
+        let isShakeWakeActive = false;
+        let isRaiseWakeActive = false;
+        let isWaveWakeActive = false;
+        let sleepTimerTimeout = null;
+        let sleepTimerInterval = null;
+        let lastTapTime = 0;
+        let webAudioCtx = null;
+        let lastShakeTime = 0;
+        let lastAccel = { x: 0, y: 0, z: 0 };
+        let deferredPrompt = null;
+
+        /* Dynamic Web App Manifest Generator for Native PWA Installation */
+        (function setupDynamicPWA() {
+            const manifestData = {
+                name: "Smart Screen Controller",
+                short_name: "ScreenControl",
+                start_url: window.location.href,
+                display: "standalone",
+                background_color: "#020617",
+                theme_color: "#4f46e5",
+                icons: [{
+                    src: "https://placehold.co/192x192/4f46e5/ffffff?text=POWER",
+                    sizes: "192x192",
+                    type: "image/png"
+                }]
+            };
+            const manifestBlob = new Blob([JSON.stringify(manifestData)], { type: "application/json" });
+            const manifestURL = URL.createObjectURL(manifestBlob);
+            const link = document.createElement("link");
+            link.rel = "manifest";
+            link.href = manifestURL;
+            document.head.appendChild(link);
+        })();
+
+        /* Catch Browser PWA Prompt Event */
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            const btnInstall = document.getElementById('btnInstallPWA');
+            const cardInstall = document.getElementById('pwaInstallCard');
+            if (btnInstall) {
+                btnInstall.classList.remove('hidden');
+                btnInstall.classList.add('flex');
+            }
+            if (cardInstall) cardInstall.classList.remove('hidden');
+        });
+
+        async function installPWAApp() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    showToast('Aplikasi berhasil dipasang di Layar Utama HP!', 'fa-circle-check');
+                }
+                deferredPrompt = null;
+            } else {
+                showToast('Android: Ketuk Titik 3 Browser > Tambahkan ke Layar Utama', 'fa-mobile-screen-button');
+            }
+        }
+
+        /* AOD Config Object */
+        let aodConfig = {
+            style: 'minimal',
+            customText: 'OLED Power Saver Active',
+            showBattery: true
+        };
+
+        function playAudioFeedback(type) {
+            try {
+                if (!webAudioCtx) {
+                    webAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (webAudioCtx.state === 'suspended') {
+                    webAudioCtx.resume();
+                }
+
+                const osc = webAudioCtx.createOscillator();
+                const gain = webAudioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(webAudioCtx.destination);
+
+                if (type === 'lock') {
+                    osc.frequency.setValueAtTime(400, webAudioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(120, webAudioCtx.currentTime + 0.08);
+                    gain.gain.setValueAtTime(0.3, webAudioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, webAudioCtx.currentTime + 0.08);
+                    osc.start();
+                    osc.stop(webAudioCtx.currentTime + 0.08);
+                } else if (type === 'unlock') {
+                    osc.frequency.setValueAtTime(200, webAudioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(600, webAudioCtx.currentTime + 0.1);
+                    gain.gain.setValueAtTime(0.25, webAudioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, webAudioCtx.currentTime + 0.1);
+                    osc.start();
+                    osc.stop(webAudioCtx.currentTime + 0.1);
+                }
+            } catch (e) {
+                console.log('Audio feedback error:', e);
+            }
+        }
+
+        /* Haptic Vibration Helper */
+        function triggerVibration(pattern = 30) {
+            if ('vibrate' in navigator) {
+                navigator.vibrate(pattern);
+            }
+        }
+
+        /* Toast notification displayer */
+        function showToast(message, icon = 'fa-circle-info') {
+            const toast = document.getElementById('toast');
+            const toastText = document.getElementById('toastText');
+            const toastIcon = document.getElementById('toastIcon');
+
+            toastText.textContent = message;
+            toastIcon.className = `fa-solid ${icon} text-indigo-400`;
+
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            toast.classList.add('opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0', 'pointer-events-none');
+            }, 3000);
+        }
+
+        async function toggleWakeLock(enable) {
+            if (enable) {
+                try {
+                    if ('wakeLock' in navigator) {
+                        wakeLock = await navigator.wakeLock.request('screen');
+                        isWakeLockActive = true;
+                        updateWakeLockUI(true);
+                        showToast('Screen Wake Lock Aktif: Layar tidak akan mati', 'fa-sun');
+                        triggerVibration(40);
+
+                        wakeLock.addEventListener('release', () => {
+                            isWakeLockActive = false;
+                            updateWakeLockUI(false);
+                        });
+                    } else {
+                        showToast('Browser Anda tidak mendukung Web Wake Lock API', 'fa-triangle-exclamation');
+                        document.getElementById('toggleWakeLock').checked = false;
+                    }
+                } catch (err) {
+                    showToast('Gagal mengaktifkan Wake Lock: ' + err.message, 'fa-circle-xmark');
+                    document.getElementById('toggleWakeLock').checked = false;
+                    updateWakeLockUI(false);
+                }
+            } else {
+                if (wakeLock !== null) {
+                    await wakeLock.release();
+                    wakeLock = null;
+                }
+                isWakeLockActive = false;
+                updateWakeLockUI(false);
+                showToast('Wake Lock Nonaktif', 'fa-moon');
+                triggerVibration(20);
+            }
+        }
+
+        function updateWakeLockUI(active) {
+            const badge = document.getElementById('wakeLockBadge');
+            const dot = document.getElementById('wakeLockDot');
+            const text = document.getElementById('wakeLockText');
+
+            if (active) {
+                badge.className = 'text-xs px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-1.5 transition-all duration-300';
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
+                text.textContent = 'Selalu Nyala';
+            } else {
+                badge.className = 'text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700 flex items-center gap-1.5 transition-all duration-300';
+                dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+                text.textContent = 'Standby';
+            }
+        }
+
+        function enterStealthMode(isPreview = false) {
+            playAudioFeedback('lock');
+            triggerVibration([30, 50, 30]);
+
+            // Picu Fullscreen API agar status bar & navigasi HP tertutup sempurna (Mode Layar Mati Total)
+            if (!isPreview && document.documentElement.requestFullscreen) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            }
+
+            const overlay = document.getElementById('stealthScreenOverlay');
+            overlay.classList.remove('hidden');
+
+            updateAODDisplay();
+
+            if (!isPreview) {
+                showToast('Mode OLED Off Aktif. Ketuk 2x untuk keluar.', 'fa-power-off');
+            }
+        }
+
+        function exitStealthMode() {
+            playAudioFeedback('unlock');
+            triggerVibration(40);
+
+            // Keluar dari Mode Fullscreen
+            if (document.fullscreenElement && document.exitFullscreen) {
+                document.exitFullscreen().catch(() => {});
+            }
+
+            const overlay = document.getElementById('stealthScreenOverlay');
+            overlay.classList.add('hidden');
+        }
+
+        /* Double Tap to Wake Logic */
+        document.getElementById('stealthScreenOverlay').addEventListener('click', (e) => {
+            const currentTime = new Date().getTime();
+            const tapLength = currentTime - lastTapTime;
+            if (tapLength < 300 && tapLength > 0) {
+                exitStealthMode();
+                e.preventDefault();
+            }
+            lastTapTime = currentTime;
+        });
+
+        function updateAODDisplay() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+
+            const timeStr = `${hours}:${minutes}:${seconds}`;
+
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            const dateStr = now.toLocaleDateString('id-ID', options);
+
+            const timeElem = document.getElementById('aodTimeDisplay');
+            const dateElem = document.getElementById('aodDateDisplay');
+            const textElem = document.getElementById('aodCustomTextDisplay');
+
+            if (timeElem) timeElem.textContent = timeStr;
+            if (dateElem) dateElem.textContent = dateStr;
+            if (textElem) textElem.textContent = aodConfig.customText || '';
+
+            // Apply Style Formatting
+            if (aodConfig.style === 'black') {
+                document.getElementById('aodContentArea').classList.add('hidden');
+            } else {
+                document.getElementById('aodContentArea').classList.remove('hidden');
+                if (aodConfig.style === 'neon') {
+                    timeElem.className = "font-digital text-5xl font-bold tracking-widest text-cyan-400 drop-shadow-[0_0_15px_rgba(34,211,238,0.8)]";
+                } else if (aodConfig.style === 'minimal') {
+                    timeElem.className = "font-digital text-5xl font-bold tracking-widest text-slate-200 drop-shadow-md";
+                } else {
+                    timeElem.className = "font-sans text-4xl font-semibold tracking-wider text-slate-300";
+                }
+            }
+        }
+
+        setInterval(updateAODDisplay, 1000);
+
+        function saveAodSettings() {
+            aodConfig.style = document.getElementById('aodStyleSelect').value;
+            aodConfig.customText = document.getElementById('aodCustomText').value;
+            aodConfig.showBattery = document.getElementById('aodShowBattery').checked;
+            showToast('Pengaturan AOD disimpan', 'fa-check');
+        }
+
+        function updateDimmer(val) {
+            const overlay = document.getElementById('screenDimmerOverlay');
+            const valLabel = document.getElementById('dimmerVal');
+            const opacity = val / 100;
+
+            overlay.style.opacity = opacity;
+            valLabel.textContent = `${val}%`;
+        }
+
+        function setSleepTimer(seconds) {
+            clearSleepTimer();
+            showToast(`Timer sleep diatur ke ${seconds} detik`, 'fa-clock');
+
+            let remaining = seconds;
+            const timerContainer = document.getElementById('timerCountdown');
+            const timerLabel = document.getElementById('timerSeconds');
+
+            timerContainer.classList.remove('hidden');
+            timerLabel.textContent = remaining;
+
+            sleepTimerInterval = setInterval(() => {
+                remaining--;
+                timerLabel.textContent = remaining;
+                if (remaining <= 0) {
+                    clearInterval(sleepTimerInterval);
+                    timerContainer.classList.add('hidden');
+                    enterStealthMode();
+                }
+            }, 1000);
+        }
+
+        function clearSleepTimer() {
+            if (sleepTimerInterval) clearInterval(sleepTimerInterval);
+            document.getElementById('timerCountdown').classList.add('hidden');
+        }
+
+        function togglePocketSensor(enable) {
+            isPocketModeActive = enable;
+            if (enable) {
+                if (window.DeviceOrientationEvent) {
+                    window.addEventListener('deviceorientation', handleOrientation, true);
+                    showToast('Mode Saku Aktif: Layar otomatis mati jika HP terbalik', 'fa-person-walking-luggage');
+                } else {
+                    showToast('Perangkat tidak mendukung sensor orientasi', 'fa-triangle-exclamation');
+                    document.getElementById('togglePocketMode').checked = false;
+                }
+            } else {
+                window.removeEventListener('deviceorientation', handleOrientation, true);
+                showToast('Mode Saku Nonaktif', 'fa-xmark');
+                document.getElementById('pocketStateBadge').textContent = 'NORMAL';
+                document.getElementById('pocketStateBadge').className = 'px-2 py-1 rounded font-semibold text-[10px] bg-slate-800 text-slate-300';
+            }
+        }
+
+        function handleOrientation(event) {
+            const beta = event.beta; // Tilt front-to-back (-180 to 180)
+            
+            document.getElementById('axisAlpha').textContent = Math.round(event.alpha || 0);
+            document.getElementById('axisBeta').textContent = Math.round(beta || 0);
+            document.getElementById('axisGamma').textContent = Math.round(event.gamma || 0);
+
+            // If phone is flipped face down
+            if (isPocketModeActive) {
+                const isFaceDown = (beta < -130 || beta > 130);
+                const badge = document.getElementById('pocketStateBadge');
+                const desc = document.getElementById('pocketStateDesc');
+
+                if (isFaceDown) {
+                    badge.textContent = 'POCKET / FACE DOWN';
+                    badge.className = 'px-2 py-1 rounded font-semibold text-[10px] bg-rose-500/20 text-rose-300 border border-rose-500/30';
+                    desc.textContent = 'Layar dalam saku/terbalik';
+
+                    const stealth = document.getElementById('stealthScreenOverlay');
+                    if (stealth.classList.contains('hidden')) {
+                        enterStealthMode();
+                    }
+                } else {
+                    badge.textContent = 'NORMAL';
+                    badge.className = 'px-2 py-1 rounded font-semibold text-[10px] bg-slate-800 text-slate-300';
+                    desc.textContent = 'HP Tegak Normal';
+                }
+            }
+        }
+
+        function switchTab(tabName) {
+            const tabs = ['controls', 'wake', 'aod', 'sensors', 'guide'];
+            tabs.forEach(t => {
+                const content = document.getElementById(`tab-${t}`);
+                const btn = document.getElementById(`tabBtn-${t}`);
+
+                if (content && btn) {
+                    if (t === tabName) {
+                        content.classList.remove('hidden');
+                        btn.className = 'py-2 rounded-lg bg-indigo-600 text-white font-semibold transition-all';
+                    } else {
+                        content.classList.add('hidden');
+                        btn.className = 'py-2 rounded-lg text-slate-400 hover:text-slate-200 transition-all';
+                    }
+                }
+            });
+        }
+
+        function toggleShakeWakeSensor(enable) {
+            isShakeWakeActive = enable;
+            if (enable) {
+                if (window.DeviceMotionEvent) {
+                    window.addEventListener('devicemotion', handleMotionShake, true);
+                    showToast('Shake to Wake Aktif: Goyangkan HP untuk bangunkan layar', 'fa-mobile-retro');
+                } else {
+                    showToast('Sensor Motion tidak didukung di browser ini', 'fa-triangle-exclamation');
+                    document.getElementById('toggleShakeWake').checked = false;
+                }
+            } else {
+                window.removeEventListener('devicemotion', handleMotionShake, true);
+                showToast('Shake to Wake Nonaktif', 'fa-xmark');
+            }
+        }
+
+        function handleMotionShake(event) {
+            if (!isShakeWakeActive) return;
+
+            const acc = event.accelerationIncludingGravity;
+            if (!acc) return;
+
+            const now = Date.now();
+            if ((now - lastShakeTime) > 800) {
+                const deltaX = Math.abs(acc.x - lastAccel.x);
+                const deltaY = Math.abs(acc.y - lastAccel.y);
+                const deltaZ = Math.abs(acc.z - lastAccel.z);
+
+                if ((deltaX + deltaY + deltaZ) > 18) {
+                    lastShakeTime = now;
+                    const stealth = document.getElementById('stealthScreenOverlay');
+                    if (!stealth.classList.contains('hidden')) {
+                        exitStealthMode();
+                        showToast('Layar dinyalakan via Goyangan HP!', 'fa-bolt');
+                    }
+                }
+            }
+
+            lastAccel = { x: acc.x || 0, y: acc.y || 0, z: acc.z || 0 };
+        }
+
+        function toggleRaiseWakeSensor(enable) {
+            isRaiseWakeActive = enable;
+            if (enable) {
+                if (window.DeviceOrientationEvent) {
+                    window.addEventListener('deviceorientation', handleRaiseOrientation, true);
+                    showToast('Raise to Wake Aktif: Angkat HP untuk membuka layar', 'fa-arrow-up-from-ground-water');
+                } else {
+                    showToast('Sensor Orientasi tidak tersedia', 'fa-triangle-exclamation');
+                    document.getElementById('toggleRaiseWake').checked = false;
+                }
+            } else {
+                window.removeEventListener('deviceorientation', handleRaiseOrientation, true);
+                showToast('Raise to Wake Nonaktif', 'fa-xmark');
+            }
+        }
+
+        function handleRaiseOrientation(event) {
+            if (!isRaiseWakeActive) return;
+            const beta = event.beta;
+
+            if (beta > 30 && beta < 80) {
+                const stealth = document.getElementById('stealthScreenOverlay');
+                if (!stealth.classList.contains('hidden')) {
+                    exitStealthMode();
+                    showToast('Layar dinyalakan (HP Diangkat)', 'fa-bolt');
+                }
+            }
+        }
+
+        function toggleWaveWakeSensor(enable) {
+            isWaveWakeActive = enable;
+            if (enable) {
+                showToast('Wave Wake Aktif: Lambaikan tangan di atas layar mati', 'fa-hand');
+            } else {
+                showToast('Wave Wake Nonaktif', 'fa-xmark');
+            }
+        }
+
+        /* Mouse/Touch proximity wave simulation when in stealth mode */
+        document.getElementById('stealthScreenOverlay').addEventListener('mousemove', (e) => {
+            if (isWaveWakeActive && e.clientY < 120) {
+                exitStealthMode();
+                showToast('Layar dinyalakan (Melambaikan Tangan)', 'fa-hand');
+            }
+        });
+
+        window.onload = function() {
+            // Battery API integration
+            if ('getBattery' in navigator) {
+                navigator.getBattery().then(battery => {
+                    function updateBatteryInfo() {
+                        const level = Math.round(battery.level * 100);
+                        const batText = document.getElementById('aodBatteryText');
+                        if (batText) {
+                            batText.innerHTML = `<i class="fa-solid fa-battery-three-quarters mr-1"></i> ${level}%`;
+                        }
+                    }
+                    updateBatteryInfo();
+                    battery.addEventListener('levelchange', updateBatteryInfo);
+                });
+            }
+
+            // Check Wake Lock Browser Support
+            const wakeBadge = document.getElementById('wakeLockSupportBadge');
+            const wakeText = document.getElementById('wakeLockSupportText');
+            if ('wakeLock' in navigator) {
+                wakeBadge.textContent = 'DUDUKUNG';
+                wakeBadge.className = 'px-2 py-0.5 rounded text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                wakeText.textContent = 'Browser mendukung penuh Web Wake Lock API';
+            } else {
+                wakeBadge.textContent = 'TIDAK TERSEDIA';
+                wakeBadge.className = 'px-2 py-0.5 rounded text-[10px] bg-rose-500/20 text-rose-300 border border-rose-500/30';
+                wakeText.textContent = 'Fitur Wake Lock terbatas pada browser ini';
+            }
+        };
+    </script>
+</body>
+</html>
